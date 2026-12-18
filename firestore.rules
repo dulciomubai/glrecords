@@ -1,0 +1,397 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'dulciomubai5@gmail.com' ||
+          request.auth.token.email == 'infogelrecords@gmail.com'
+        );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidStringArray(arr, minItems, maxItems, maxItemLen) {
+      return arr is list &&
+        arr.size() >= minItems &&
+        arr.size() <= maxItems &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    // 2. Entity Validation Blueprints
+    function isValidPortfolio(data) {
+      return data.keys().hasAll(['title', 'category', 'client', 'year', 'description', 'image', 'tags', 'scope', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'category', 'client', 'year', 'description', 'image', 'tags', 'featured', 'scope', 'testimonial', 'createdAt']) &&
+        isValidString(data.title, 2, 200) &&
+        data.category in ['publicidade', 'cartazes', 'livros', 'capas', 'revistas_jornais', 'audiovisual', 'cultural'] &&
+        isValidString(data.client, 1, 150) &&
+        isValidString(data.year, 2, 20) &&
+        isValidString(data.description, 2, 2000) &&
+        isValidString(data.image, 1, 300000) &&
+        isValidStringArray(data.tags, 0, 10, 60) &&
+        isValidStringArray(data.scope, 0, 15, 150) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('testimonial' in data) || (
+          data.testimonial is map &&
+          data.testimonial.keys().hasAll(['quote', 'author', 'role']) &&
+          data.testimonial.keys().hasOnly(['quote', 'author', 'role']) &&
+          isValidString(data.testimonial.quote, 1, 1000) &&
+          isValidString(data.testimonial.author, 1, 150) &&
+          isValidString(data.testimonial.role, 1, 150)
+        )) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublication(data) {
+      return data.keys().hasAll(['title', 'type', 'author', 'date', 'readTime', 'excerpt', 'content', 'coverImage', 'downloadAllowed', 'views', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'type', 'author', 'date', 'readTime', 'excerpt', 'content', 'coverImage', 'downloadAllowed', 'downloadUrl', 'pdfFileName', 'views', 'digitalPages', 'createdAt']) &&
+        isValidString(data.title, 2, 240) &&
+        data.type in ['noticia', 'reportagem', 'artigo', 'revista_digital', 'jornal_digital'] &&
+        isValidString(data.author, 1, 150) &&
+        isValidString(data.date, 1, 80) &&
+        isValidString(data.readTime, 1, 60) &&
+        isValidString(data.excerpt, 1, 600) &&
+        isValidString(data.content, 2, 30000) &&
+        isValidString(data.coverImage, 1, 300000) &&
+        data.downloadAllowed is bool &&
+        isOptionalString(data, 'downloadUrl', 500) &&
+        isOptionalString(data, 'pdfFileName', 200) &&
+        data.views is number &&
+        data.views >= 0 &&
+        (!('digitalPages' in data) || isValidStringArray(data.digitalPages, 0, 30, 15000)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMultimedia(data) {
+      return data.keys().hasAll(['title', 'category', 'duration', 'videoUrl', 'thumbnail', 'client', 'releaseYear', 'description', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'category', 'duration', 'videoUrl', 'thumbnail', 'client', 'releaseYear', 'description', 'directorsNote', 'featured', 'createdAt']) &&
+        isValidString(data.title, 2, 240) &&
+        data.category in ['spot', 'institucional', 'documentario', 'entrevista', 'cultural'] &&
+        isValidString(data.duration, 1, 30) &&
+        isValidString(data.videoUrl, 1, 1000) &&
+        isValidString(data.thumbnail, 1, 300000) &&
+        isValidString(data.client, 1, 150) &&
+        isValidString(data.releaseYear, 2, 20) &&
+        isValidString(data.description, 2, 2000) &&
+        isOptionalString(data, 'directorsNote', 1000) &&
+        (!('featured' in data) || data.featured is bool) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLibraryBook(data) {
+      return data.keys().hasAll(['title', 'author', 'category', 'isbn', 'year', 'pages', 'synopsis', 'coverImage', 'fullReadingAvailable', 'downloadAllowed', 'fileFormat', 'rightsNotice', 'samplePages', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'author', 'category', 'isbn', 'year', 'pages', 'synopsis', 'coverImage', 'fullReadingAvailable', 'downloadAllowed', 'downloadUrl', 'fileFormat', 'rightsNotice', 'samplePages', 'createdAt']) &&
+        isValidString(data.title, 2, 240) &&
+        isValidString(data.author, 1, 150) &&
+        data.category in ['livro', 'antologia', 'revista_literaria', 'ensaio'] &&
+        isValidString(data.isbn, 1, 60) &&
+        isValidString(data.year, 2, 20) &&
+        data.pages is number &&
+        data.pages >= 1 &&
+        data.pages <= 10000 &&
+        isValidString(data.synopsis, 1, 3000) &&
+        isValidString(data.coverImage, 1, 300000) &&
+        data.fullReadingAvailable is bool &&
+        data.downloadAllowed is bool &&
+        isOptionalString(data, 'downloadUrl', 500) &&
+        data.fileFormat in ['PDF', 'EPUB'] &&
+        isValidString(data.rightsNotice, 1, 500) &&
+        data.samplePages is list &&
+        data.samplePages.size() <= 20 &&
+        (data.samplePages.size() == 0 || (
+          data.samplePages[0] is map &&
+          data.samplePages[0].keys().hasAll(['title', 'content']) &&
+          data.samplePages[0].keys().hasOnly(['title', 'content']) &&
+          isValidString(data.samplePages[0].title, 1, 200) &&
+          isValidString(data.samplePages[0].content, 1, 15000)
+        )) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasAll(['title', 'type', 'deadline', 'status', 'description', 'requirements', 'benefits', 'formFields', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'type', 'deadline', 'status', 'description', 'requirements', 'benefits', 'formFields', 'createdAt']) &&
+        isValidString(data.title, 2, 240) &&
+        data.type in ['concurso', 'formacao', 'casting', 'festival', 'edital'] &&
+        isValidString(data.deadline, 1, 80) &&
+        data.status in ['aberto', 'encerrado', 'em_breve'] &&
+        isValidString(data.description, 2, 3000) &&
+        isValidStringArray(data.requirements, 0, 20, 400) &&
+        isValidString(data.benefits, 1, 1000) &&
+        data.formFields is list &&
+        data.formFields.size() <= 20 &&
+        (data.formFields.size() == 0 || (
+          data.formFields[0] is map &&
+          isValidString(data.formFields[0].name, 1, 80) &&
+          isValidString(data.formFields[0].label, 1, 200) &&
+          data.formFields[0].type in ['text', 'email', 'tel', 'textarea', 'select', 'file'] &&
+          data.formFields[0].required is bool
+        )) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['opportunityId', 'opportunityTitle', 'candidateName', 'candidateEmail', 'candidatePhone', 'submittedAt', 'status', 'formData', 'createdAt']) &&
+        data.keys().hasOnly(['opportunityId', 'opportunityTitle', 'candidateName', 'candidateEmail', 'candidatePhone', 'submittedAt', 'status', 'notes', 'formData', 'createdAt']) &&
+        isValidId(data.opportunityId) &&
+        isValidString(data.opportunityTitle, 1, 240) &&
+        isValidString(data.candidateName, 2, 150) &&
+        isValidString(data.candidateEmail, 3, 160) &&
+        isValidString(data.candidatePhone, 4, 40) &&
+        isValidString(data.submittedAt, 4, 40) &&
+        data.status in ['pendente', 'em_analise', 'aprovado', 'rejeitado'] &&
+        isOptionalString(data, 'notes', 1000) &&
+        data.formData is map &&
+        data.formData.keys().size() <= 25 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll(['clientName', 'clientEmail', 'clientPhone', 'serviceType', 'budgetRange', 'timeline', 'description', 'submittedAt', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['clientName', 'clientEmail', 'clientPhone', 'organization', 'serviceType', 'budgetRange', 'timeline', 'description', 'submittedAt', 'status', 'createdAt']) &&
+        isValidString(data.clientName, 2, 150) &&
+        isValidString(data.clientEmail, 3, 160) &&
+        isValidString(data.clientPhone, 4, 40) &&
+        isOptionalString(data, 'organization', 150) &&
+        isValidString(data.serviceType, 1, 160) &&
+        isValidString(data.budgetRange, 1, 100) &&
+        isValidString(data.timeline, 1, 100) &&
+        isValidString(data.description, 2, 3000) &&
+        isValidString(data.submittedAt, 4, 40) &&
+        data.status in ['novo', 'em_contacto', 'respondido'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['donorName', 'donorContact', 'amount', 'currency', 'method', 'purpose', 'submittedAt', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['donorName', 'donorContact', 'donorEmail', 'amount', 'currency', 'method', 'purpose', 'message', 'submittedAt', 'status', 'createdAt']) &&
+        isValidString(data.donorName, 2, 150) &&
+        isValidString(data.donorContact, 4, 60) &&
+        isOptionalString(data, 'donorEmail', 160) &&
+        data.amount is number &&
+        data.amount > 0 &&
+        data.amount <= 100000000 &&
+        data.currency in ['MT', 'EUR', 'USD'] &&
+        data.method in ['mkesh', 'emola', 'transferencia', 'apoio_directo'] &&
+        isValidString(data.purpose, 1, 200) &&
+        isOptionalString(data, 'message', 500) &&
+        isValidString(data.submittedAt, 4, 40) &&
+        data.status in ['pendente', 'confirmado', 'agradecido'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'addedBy', 'createdAt']) &&
+        isValidString(data.email, 3, 160) &&
+        isValidId(data.addedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMetaSeed(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'seededAt']) &&
+        data.keys().hasOnly(['seeded', 'seededBy', 'seededAt']) &&
+        data.seeded is bool &&
+        isValidId(data.seededBy) &&
+        data.seededAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['mimeType', 'fileName', 'sizeBytes', 'chunkCount', 'uploadedBy', 'createdAt']) &&
+        data.keys().hasOnly(['mimeType', 'fileName', 'sizeBytes', 'chunkCount', 'uploadedBy', 'createdAt']) &&
+        isValidString(data.mimeType, 1, 100) &&
+        isValidString(data.fileName, 1, 200) &&
+        data.sizeBytes is number &&
+        data.sizeBytes >= 1 &&
+        data.sizeBytes <= 26214400 &&
+        data.chunkCount is number &&
+        data.chunkCount >= 1 &&
+        data.chunkCount <= 60 &&
+        isValidId(data.uploadedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMediaChunk(data) {
+      return data.keys().hasAll(['index', 'data', 'createdAt']) &&
+        data.keys().hasOnly(['index', 'data', 'createdAt']) &&
+        data.index is number &&
+        data.index >= 0 &&
+        data.index < 60 &&
+        isValidString(data.data, 1, 700000) &&
+        data.createdAt is timestamp;
+    }
+
+    // 3. Collection Rules
+
+    // Public Catalog Collections (Public read, Admin-only write)
+    match /portfolio/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isAdmin() && isValidPortfolio(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(itemId) && isAdmin() && isValidPortfolio(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'client', 'year', 'description', 'image', 'tags', 'featured', 'scope', 'testimonial']);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /publications/{pubId} {
+      allow get: if isValidId(pubId);
+      allow list: if true;
+      allow create: if isValidId(pubId) && isAdmin() && isValidPublication(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(pubId) && isAdmin() && isValidPublication(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'author', 'date', 'readTime', 'excerpt', 'content', 'coverImage', 'downloadAllowed', 'downloadUrl', 'pdfFileName', 'views', 'digitalPages']);
+      allow delete: if isValidId(pubId) && isAdmin();
+    }
+
+    match /multimedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isValidId(mediaId) && isAdmin() && isValidMultimedia(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(mediaId) && isAdmin() && isValidMultimedia(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'duration', 'videoUrl', 'thumbnail', 'client', 'releaseYear', 'description', 'directorsNote', 'featured']);
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    match /library/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if true;
+      allow create: if isValidId(bookId) && isAdmin() && isValidLibraryBook(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(bookId) && isAdmin() && isValidLibraryBook(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'category', 'isbn', 'year', 'pages', 'synopsis', 'coverImage', 'fullReadingAvailable', 'downloadAllowed', 'downloadUrl', 'fileFormat', 'rightsNotice', 'samplePages']);
+      allow delete: if isValidId(bookId) && isAdmin();
+    }
+
+    match /opportunities/{opId} {
+      allow get: if isValidId(opId);
+      allow list: if true;
+      allow create: if isValidId(opId) && isAdmin() && isValidOpportunity(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(opId) && isAdmin() && isValidOpportunity(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'deadline', 'status', 'description', 'requirements', 'benefits', 'formFields']);
+      allow delete: if isValidId(opId) && isAdmin();
+    }
+
+    // Cloud Video Assets (Public read for playback, Admin-only write/delete)
+    match /media_assets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if true;
+      allow create: if isValidId(assetId) && isAdmin() && isValidMediaAsset(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(assetId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(assetId) && isValidId(chunkId);
+        allow list: if isValidId(assetId);
+        allow create: if isValidId(assetId) && isValidId(chunkId) && isAdmin() && isValidMediaChunk(incoming()) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/media_assets/$(assetId));
+        allow update: if false;
+        allow delete: if isValidId(assetId) && isValidId(chunkId) && isAdmin();
+      }
+    }
+
+    // PII Submissions (Public create with strict initial state, Admin-only read/update/delete)
+    match /registrations/{regId} {
+      allow get: if isValidId(regId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(regId) &&
+        isValidRegistration(incoming()) &&
+        incoming().status == 'pendente' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(regId) && isAdmin() && isValidRegistration(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().opportunityId == existing().opportunityId &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      allow delete: if isValidId(regId) && isAdmin();
+    }
+
+    match /quotes/{quoteId} {
+      allow get: if isValidId(quoteId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(quoteId) &&
+        isValidQuote(incoming()) &&
+        incoming().status == 'novo' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(quoteId) && isAdmin() && isValidQuote(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    match /donations/{donationId} {
+      allow get: if isValidId(donationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(donationId) &&
+        isValidDonation(incoming()) &&
+        incoming().status == 'pendente' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(donationId) && isAdmin() && isValidDonation(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(donationId) && isAdmin();
+    }
+
+    // Admin Access & Metadata
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isValidAdminUser(incoming()) &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    match /meta/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isValidId(docId) && isAdmin() && isValidMetaSeed(incoming()) &&
+        incoming().seededBy == request.auth.uid &&
+        incoming().seededAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+  }
+}

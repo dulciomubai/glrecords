@@ -1,0 +1,289 @@
+{
+  "entities": {
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Peça de portfólio ou campanha publicitária com fotografia publicada pela G-EL Records.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "category": {
+          "type": "string",
+          "enum": ["publicidade", "cartazes", "livros", "capas", "revistas_jornais", "audiovisual", "cultural"],
+          "maxLength": 40
+        },
+        "client": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "year": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "image": { "type": "string", "minLength": 1, "maxLength": 300000 },
+        "tags": { "type": "array" },
+        "featured": { "type": "boolean" },
+        "scope": { "type": "array" },
+        "testimonial": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "client", "year", "description", "image", "tags", "scope", "createdAt"]
+    },
+    "Publication": {
+      "title": "Publication",
+      "description": "Notícia, reportagem, artigo ou periódico digital publicado pela G-EL Records.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "type": {
+          "type": "string",
+          "enum": ["noticia", "reportagem", "artigo", "revista_digital", "jornal_digital"],
+          "maxLength": 40
+        },
+        "author": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "readTime": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "content": { "type": "string", "minLength": 2, "maxLength": 30000 },
+        "coverImage": { "type": "string", "minLength": 1, "maxLength": 300000 },
+        "downloadAllowed": { "type": "boolean" },
+        "downloadUrl": { "type": "string", "maxLength": 500 },
+        "pdfFileName": { "type": "string", "maxLength": 200 },
+        "views": { "type": "number" },
+        "digitalPages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "author", "date", "readTime", "excerpt", "content", "coverImage", "downloadAllowed", "views", "createdAt"]
+    },
+    "MultimediaItem": {
+      "title": "MultimediaItem",
+      "description": "Vídeo publicitário, spot, filme institucional, documentário ou entrevista.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "category": {
+          "type": "string",
+          "enum": ["spot", "institucional", "documentario", "entrevista", "cultural"],
+          "maxLength": 40
+        },
+        "duration": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "videoUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "thumbnail": { "type": "string", "minLength": 1, "maxLength": 300000 },
+        "client": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "releaseYear": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "directorsNote": { "type": "string", "maxLength": 1000 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "duration", "videoUrl", "thumbnail", "client", "releaseYear", "description", "createdAt"]
+    },
+    "LibraryBook": {
+      "title": "LibraryBook",
+      "description": "Livro, antologia, revista literária ou ensaio da Biblioteca Digital.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "category": {
+          "type": "string",
+          "enum": ["livro", "antologia", "revista_literaria", "ensaio"],
+          "maxLength": 40
+        },
+        "isbn": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "year": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "pages": { "type": "number" },
+        "synopsis": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "coverImage": { "type": "string", "minLength": 1, "maxLength": 300000 },
+        "fullReadingAvailable": { "type": "boolean" },
+        "downloadAllowed": { "type": "boolean" },
+        "downloadUrl": { "type": "string", "maxLength": 500 },
+        "fileFormat": { "type": "string", "enum": ["PDF", "EPUB"], "maxLength": 10 },
+        "rightsNotice": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "samplePages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "author", "category", "isbn", "year", "pages", "synopsis", "coverImage", "fullReadingAvailable", "downloadAllowed", "fileFormat", "rightsNotice", "samplePages", "createdAt"]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Convocatória, edital, concurso literário, casting ou formação.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "type": {
+          "type": "string",
+          "enum": ["concurso", "formacao", "casting", "festival", "edital"],
+          "maxLength": 40
+        },
+        "deadline": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": {
+          "type": "string",
+          "enum": ["aberto", "encerrado", "em_breve"],
+          "maxLength": 20
+        },
+        "description": { "type": "string", "minLength": 2, "maxLength": 3000 },
+        "requirements": { "type": "array" },
+        "benefits": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "formFields": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "deadline", "status", "description", "requirements", "benefits", "formFields", "createdAt"]
+    },
+    "RegistrationSubmission": {
+      "title": "RegistrationSubmission",
+      "description": "Candidatura submetida por utilizador a uma convocatória.",
+      "type": "object",
+      "properties": {
+        "opportunityId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "opportunityTitle": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "candidateName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "candidateEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "candidatePhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "submittedAt": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["pendente", "em_analise", "aprovado", "rejeitado"],
+          "maxLength": 20
+        },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "formData": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["opportunityId", "opportunityTitle", "candidateName", "candidateEmail", "candidatePhone", "submittedAt", "status", "formData", "createdAt"]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "Pedido de orçamento enviado por cliente através do formulário de contactos.",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "clientEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "clientPhone": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "organization": { "type": "string", "maxLength": 150 },
+        "serviceType": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "budgetRange": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "timeline": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 3000 },
+        "submittedAt": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["novo", "em_contacto", "respondido"],
+          "maxLength": 20
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientName", "clientEmail", "clientPhone", "serviceType", "budgetRange", "timeline", "description", "submittedAt", "status", "createdAt"]
+    },
+    "DonationRecord": {
+      "title": "DonationRecord",
+      "description": "Registo de apoio ou doação para a equipa da G-EL Records.",
+      "type": "object",
+      "properties": {
+        "donorName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "donorContact": { "type": "string", "minLength": 4, "maxLength": 60 },
+        "donorEmail": { "type": "string", "maxLength": 160 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["MT", "EUR", "USD"], "maxLength": 10 },
+        "method": { "type": "string", "enum": ["mkesh", "emola", "transferencia", "apoio_directo"], "maxLength": 30 },
+        "purpose": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 500 },
+        "submittedAt": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["pendente", "confirmado", "agradecido"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["donorName", "donorContact", "amount", "currency", "method", "purpose", "submittedAt", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registo de administradores autorizados.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    },
+    "MetaSeed": {
+      "title": "MetaSeed",
+      "description": "Sentinela de inicialização única dos dados de demonstração.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadados de vídeo carregado na nuvem para reprodução persistente em Multimédia.",
+      "type": "object",
+      "properties": {
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sizeBytes": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mimeType", "fileName", "sizeBytes", "chunkCount", "uploadedBy", "createdAt"]
+    },
+    "MediaAssetChunk": {
+      "title": "MediaAssetChunk",
+      "description": "Segmento binário codificado em base64 pertencente a um MediaAsset.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 700000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["index", "data", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/portfolio/{itemId}": {
+      "schema": { "$ref": "#/entities/PortfolioItem" },
+      "description": "Itens de portfólio e publicidade com foto (leitura pública, escrita exclusiva para administradores)."
+    },
+    "/publications/{pubId}": {
+      "schema": { "$ref": "#/entities/Publication" },
+      "description": "Publicações, notícias, artigos e edições periódicas (leitura pública, escrita exclusiva para administradores)."
+    },
+    "/multimedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/MultimediaItem" },
+      "description": "Vídeos publicitários e produções audiovisuais (leitura pública, escrita exclusiva para administradores)."
+    },
+    "/library/{bookId}": {
+      "schema": { "$ref": "#/entities/LibraryBook" },
+      "description": "Catálogo da biblioteca digital (leitura pública, escrita exclusiva para administradores)."
+    },
+    "/opportunities/{opId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Editais e convocatórias abertas (leitura pública, escrita exclusiva para administradores)."
+    },
+    "/registrations/{regId}": {
+      "schema": { "$ref": "#/entities/RegistrationSubmission" },
+      "description": "Inscrições de candidatos (submissão pública validada, leitura e gestão restritas a administradores)."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Solicitações de orçamento (submissão pública validada, leitura e gestão restritas a administradores)."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/DonationRecord" },
+      "description": "Registos de doações (submissão pública validada, leitura e gestão restritas a administradores)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Controlo de acesso administrativo."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSeed" },
+      "description": "Metadados de inicialização única."
+    },
+    "/media_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Metadados de vídeos armazenados na nuvem (leitura pública, escrita exclusiva para administradores)."
+    },
+    "/media_assets/{assetId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaAssetChunk" },
+      "description": "Blocos de dados binários dos vídeos armazenados na nuvem (leitura pública, escrita exclusiva para administradores)."
+    }
+  }
+}

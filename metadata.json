@@ -1,0 +1,8 @@
+{
+  "name": "Remix G-EL Records-Site Oficial",
+  "description": "Website institucional e plataforma digital da G-EL Records: serviços gráficos e publicitários, produção editorial, biblioteca digital, multimédia audiovisual, gestão de inscrições e painel administrativo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
